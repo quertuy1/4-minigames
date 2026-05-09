@@ -1,6 +1,8 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using System.Collections;
 
 
 public class TV50 : MonoBehaviour, IDragHandler
@@ -14,7 +16,7 @@ public class TV50 : MonoBehaviour, IDragHandler
     public int canalCorrecto = 2;
     private bool completado = false;
 
-    [Header("Calidad de señal (0 a 1)")]
+    [Header("Calidad de señal")]
     [Range(0f, 1f)]
     public float[] calidadCanales;
 
@@ -31,15 +33,17 @@ public class TV50 : MonoBehaviour, IDragHandler
     public AudioSource audioDial;
     public AudioSource audioVictoria;
 
-    [Header("UI")]
-    public GameObject panelVictoria;
+    [Header("Animación")]
+    public Animator animator;
+    public string triggerVictoria = "Victoria";
+    public float duracionAnimacion = 2f;
+
+    [Header("Escena")]
+    public string siguienteEscena;
 
     void Start()
     {
-        if (panelVictoria != null)
-            panelVictoria.SetActive(false);
-
-        CambiarCanal(0);
+        pantalla.texture = canales[canalActual];
     }
 
     public void OnDrag(PointerEventData eventData)
@@ -47,7 +51,6 @@ public class TV50 : MonoBehaviour, IDragHandler
         if (completado) return;
 
         float delta = eventData.delta.x;
-
         transform.Rotate(0, 0, -delta);
 
         acumuladorMovimiento += delta;
@@ -85,16 +88,23 @@ public class TV50 : MonoBehaviour, IDragHandler
             audioDial.Play();
         }
 
-        // ?? DETECTAR VICTORIA
         if (!completado && canalActual == canalCorrecto)
         {
             completado = true;
-
-            if (panelVictoria != null)
-                panelVictoria.SetActive(true);
-
-            if (audioVictoria != null)
-                audioVictoria.Play();
+            StartCoroutine(SecuenciaVictoria());
         }
+    }
+
+    IEnumerator SecuenciaVictoria()
+    {
+        if (audioVictoria != null)
+            audioVictoria.Play();
+
+        if (animator != null)
+            animator.SetTrigger(triggerVictoria);
+
+        yield return new WaitForSeconds(duracionAnimacion);
+
+        SceneManager.LoadScene(siguienteEscena);
     }
 }
